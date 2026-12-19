@@ -1,17 +1,32 @@
 /* Precache everything so the app runs with no network at all. Bump VERSION on any change. */
-const VERSION = 'zoey-v6';
+const VERSION = 'zoey-v7';
 const ASSETS = [
   './', './index.html', './style.css', './core.js', './games1.js', './games2.js', './games3.js', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './voice/index.json',
 ];
+const fresh = (u) => new Request(u, { cache: 'reload' });
+async function fetchRetry(u, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try { const r = await fetch(fresh(u)); if (r.ok) return r; } catch (e) {}
+    await new Promise((res) => setTimeout(res, 400 * (i + 1)));
+  }
+  return null;
+}
 self.addEventListener('install', (e) => {
   // cache: 'reload' skips the browser's HTTP cache, so an update never re-saves stale files.
-  // The voice clips are listed in voice/index.json, so new phrases are cached without editing this file.
+  // Core files must all arrive (each retried); a voice clip that still fails is fetched later on first use.
   e.waitUntil((async () => {
-    const voice = await fetch('./voice/index.json', { cache: 'reload' }).then((r) => r.json());
-    const all = ASSETS.concat(voice.map((k) => './voice/' + k + '.m4a'));
     const c = await caches.open(VERSION);
-    await c.addAll(all.map((u) => new Request(u, { cache: 'reload' })));
+    for (const u of ASSETS) {
+      const r = await fetchRetry(u);
+      if (!r) throw new Error('missing ' + u);
+      await c.put(u, r);
+    }
+    const voice = await (await c.match('./voice/index.json')).json();
+    const urls = voice.map((k) => './voice/' + k + '.m4a');
+    for (let i = 0; i < urls.length; i += 12) {
+      await Promise.all(urls.slice(i, i + 12).map(async (u) => { const r = await fetchRetry(u); if (r) await c.put(u, r); }));
+    }
     await self.skipWaiting();
   })());
 });
