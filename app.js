@@ -63,6 +63,7 @@ function goHome() {
   exitBtn.classList.remove('on'); exitOk.classList.remove('on');
   Say.stop(); Snd.bye();
   animateT(0);
+  if (pendingReload) setTimeout(() => location.reload(), 700);
 }
 
 GAMES.forEach((g, i) => {
@@ -125,6 +126,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ═══════════════════ Offline ═══════════════════ */
+let pendingReload = false;
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  // A new version took over: switch to it now if we're on the home screen, else when the parent goes home.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    if (!env) location.reload(); else pendingReload = true;
+  });
 }
