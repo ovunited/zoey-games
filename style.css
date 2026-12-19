@@ -98,10 +98,10 @@ canvas.fill { position: absolute; inset: 0; width: 100%; height: 100%; display: 
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 0.25rem 0.9rem rgba(0, 0, 0, 0.14);
   display: none;
 }
-#exit { top: calc(env(safe-area-inset-top) + 1.4rem); left: calc(env(safe-area-inset-left) + 1rem); opacity: 0.6; }
+#exit { top: calc(env(safe-area-inset-top) + 1.2rem); left: calc(env(safe-area-inset-left) + 1rem); opacity: 0.95; background: #fff; }
 #exitOk { top: calc(env(safe-area-inset-top) + 1.4rem); right: calc(env(safe-area-inset-right) + 1rem); }
 #exit.on, #exitOk.on { display: block; }
-#exit.holding { opacity: 1; }
+#exit.holding { transform: scale(0.9); }
 #exit svg, #exitOk svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 #exit .ring { transform: rotate(-90deg); transform-origin: 50% 50%; }
 
@@ -534,3 +534,13 @@ canvas.cover { z-index: 3; pointer-events: none; }
 .bucket { position: absolute; z-index: 2; pointer-events: none; will-change: transform; }
 .bucket svg, .ball svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .ball { position: absolute; left: 0; top: 0; z-index: 4; will-change: transform; }
+
+/* Full-screen button (home screen, only when it can help) */
+.fs-btn {
+  position: absolute; z-index: 4; right: calc(env(safe-area-inset-right) + 1rem); bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  display: flex; align-items: center; gap: 0.55rem; padding: 0.85rem 1.3rem 0.85rem 1.05rem; border-radius: 999px;
+  background: #3d8bff; color: #fff; font: 700 1.15rem/1 system-ui, -apple-system, sans-serif; letter-spacing: 0.005em;
+  box-shadow: inset 0 -0.25rem 0 rgba(0,0,0,0.18), 0 0.6rem 1.4rem rgba(61, 139, 255, 0.45);
+}
+.fs-btn svg { width: 1.5rem; height: 1.5rem; pointer-events: none; }
+.fs-btn span { pointer-events: none; }

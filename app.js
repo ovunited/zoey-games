@@ -22,7 +22,6 @@ const home = document.getElementById('home');
 const stage = document.getElementById('stage');
 const tilesEl = document.getElementById('tiles');
 const exitBtn = document.getElementById('exit');
-const exitRing = document.getElementById('exitRing');
 let env = null, wakeLock = null;
 
 home.insertAdjacentHTML('afterbegin', `<div class="scene-wrap">${scene('sky')}</div>`);
@@ -97,17 +96,22 @@ mascot.addEventListener('pointerdown', (e) => { e.stopPropagation(); mm.jump(40)
 
 const corner = el('div', 'parent-corner', home);
 const fsSupported = !STANDALONE && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-if (fsSupported) {
-  const fb = el('div', 'pbtn', corner); fb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  fb.addEventListener('pointerdown', (e) => e.stopPropagation());
-  fb.addEventListener('pointerup', (e) => { e.stopPropagation(); goFullscreen(); });
-}
+const fsBtn = el('div', 'fs-btn', home);
+fsBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Full screen</span>';
+const fsShow = () => { fsBtn.style.display = fsSupported && !(document.fullscreenElement || document.webkitFullscreenElement) ? '' : 'none'; };
+fsShow();
+document.addEventListener('fullscreenchange', fsShow); document.addEventListener('webkitfullscreenchange', fsShow);
+// iPad Safari only grants full screen inside a finger-lift (touchend), so ask on every lift-type event.
+const fsGo = (e) => { e.stopPropagation(); goFullscreen(); setTimeout(fsShow, 500); };
+fsBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+fsBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+['touchend', 'pointerup', 'click'].forEach((ev) => fsBtn.addEventListener(ev, fsGo));
 const lb = el('div', 'pbtn', corner); lb.innerHTML = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 const sheet = el('div', 'psheet', home);
 sheet.innerHTML = `<div class="pcard"><h3>For grown-ups</h3>
-  ${STANDALONE ? '' : '<p><b>Full screen:</b> Share → <b>Add to Home Screen</b>, then open Zoey from the icon. Or tap the ⛶ button.</p>'}
+  ${STANDALONE ? '' : '<p><b>Full screen:</b> Share → <b>Add to Home Screen</b>, then open Zoey from the icon. Or tap the <b>Full screen</b> button.</p>'}
   <p><b>Lock her in:</b> triple-click the top button → <b>Start</b> (Guided Access). Triple-click again to end.</p>
-  <p><b>Leave a game:</b> press and hold the house in the top-left corner for 1 second.</p>
+  <p><b>Leave a game:</b> tap the back arrow in the top-left corner.</p>
   <p class="credit">Animal sounds: real recordings from Wikimedia Commons (CC0 / CC BY / CC BY-SA), credited in sfx/CREDITS.txt. Voice: Kokoro (open source).</p>
   <div class="pok">OK</div></div>`;
 lb.addEventListener('pointerdown', (e) => { e.stopPropagation(); sheet.classList.add('on'); });
@@ -134,29 +138,14 @@ setInterval(() => {
   if (Math.random() < 0.3) { mm.jump(26); }
 }, 3200);
 
-/* Parent exit: press and hold the corner house for 1 second (a pink ring fills). A quick tap does nothing.
-   iPadOS can cancel a long press near the edge, so cancels are ignored while a finger is still down. */
-(() => {
-  const CIRC = 138.2, HOLD = 1000;
-  let holding = false, start = 0, p = 0;
-  const draw = () => { exitRing.style.strokeDashoffset = (CIRC * (1 - p)).toFixed(1); };
-  const finish = () => { if (!holding) return; holding = false; exitBtn.classList.remove('holding'); };
-  const begin = () => {
-    if (holding) return;
-    holding = true; start = performance.now(); exitBtn.classList.add('holding');
-    Loop.add(function hold(dt) {
-      if (!holding) { p = Math.max(0, p - dt * 3); draw(); return p > 0 ? undefined : false; }
-      p = Math.min(1, (performance.now() - start) / HOLD); draw();
-      if (p >= 1) { holding = false; exitBtn.classList.remove('holding'); p = 0; draw(); goHome(); return false; }
-    });
-  };
-  exitBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); begin(); });
-  exitBtn.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); begin(); }, { passive: false });
-  exitBtn.addEventListener('pointerup', finish);
-  window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') finish(); });
-  window.addEventListener('touchend', (e) => { if (![...e.touches].some((t) => exitBtn.contains(t.target))) finish(); }, true);
-  window.addEventListener('touchcancel', (e) => { if (!e.touches.length) finish(); }, true);
-})();
+/* Back button: one touch goes home. Listens to every event type iPadOS might deliver. */
+let backAt = 0;
+const back = (e) => {
+  e.stopPropagation(); if (e.cancelable) e.preventDefault();
+  const now = performance.now(); if (now - backAt < 600) return; backAt = now;
+  if (env) goHome();
+};
+['pointerdown', 'touchstart', 'mousedown', 'click'].forEach((ev) => exitBtn.addEventListener(ev, back, { passive: false }));
 
 /* ═══════════════════ Toddler-proofing ═══════════════════ */
 window.addEventListener('pointerdown', () => { A.unlock(); Say.prime(); }, true);
