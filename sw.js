@@ -1,7 +1,7 @@
 /* Precache everything so the app runs with no network at all. Bump VERSION on any change. */
-const VERSION = 'zoey-v8';
+const VERSION = 'zoey-v9';
 const ASSETS = [
-  './', './index.html', './style.css', './core.js', './games1.js', './games2.js', './games3.js', './app.js', './manifest.webmanifest',
+  './', './index.html', './style.css', './core.js', './games1.js', './games2.js', './games3.js', './world.js', './deep1.js', './deep2.js', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './voice/index.json',
 ];
 const fresh = (u) => new Request(u, { cache: 'reload' });

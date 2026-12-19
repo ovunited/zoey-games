@@ -394,8 +394,8 @@ function makeLayer(S, paint) {
   };
 }
 const bubbleSprites = new Map();
-function bubbleSprite(hue, gold) {
-  const key = gold ? 'g' : String(Math.round(hue / 30) % 12);
+function bubbleSprite(hue, gold, strong) {
+  const key = gold ? 'g' : (strong ? 's' : '') + String(Math.round(hue / 30) % 12);
   let cv = bubbleSprites.get(key);
   if (cv) return cv;
   const R = 64, P = 8, h = gold ? 48 : Math.round(hue / 30) * 30;
@@ -403,9 +403,10 @@ function bubbleSprite(hue, gold) {
   const c = cv.getContext('2d'), x = R + P, y = R + P;
   const rg = c.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R);
   if (gold) { rg.addColorStop(0, 'rgba(255,255,235,0.95)'); rg.addColorStop(0.6, 'rgba(255,214,80,0.55)'); rg.addColorStop(1, 'rgba(245,167,0,0.8)'); }
+  else if (strong) { rg.addColorStop(0, 'rgba(255,255,255,0.95)'); rg.addColorStop(0.45, `hsla(${h},90%,68%,0.8)`); rg.addColorStop(1, `hsla(${h},85%,48%,0.95)`); }
   else { rg.addColorStop(0, 'rgba(255,255,255,0.85)'); rg.addColorStop(0.55, `hsla(${h},90%,85%,0.22)`); rg.addColorStop(1, `hsla(${(h + 60) % 360},90%,70%,0.55)`); }
   c.fillStyle = rg; c.beginPath(); c.arc(x, y, R, 0, 6.283); c.fill();
-  c.lineWidth = 4; c.strokeStyle = gold ? 'rgba(245,167,0,0.9)' : `hsla(${h},80%,70%,0.6)`; c.stroke();
+  c.lineWidth = 4; c.strokeStyle = gold ? 'rgba(245,167,0,0.9)' : strong ? `hsla(${h},85%,40%,0.9)` : `hsla(${h},80%,70%,0.6)`; c.stroke();
   c.fillStyle = 'rgba(255,255,255,0.9)'; c.beginPath(); c.ellipse(x - R * 0.4, y - R * 0.45, R * 0.18, R * 0.1, -0.6, 0, 6.283); c.fill();
   bubbleSprites.set(key, cv);
   return cv;

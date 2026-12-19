@@ -63,7 +63,7 @@ function openGame(g, tile) {
 function goHome() {
   exitBtn.classList.remove('on');
   Say.stop(); Snd.bye();
-  animateT(0);
+  animateT(0); refreshAlbum();
   if (pendingReload) setTimeout(() => location.reload(), 700);
 }
 
@@ -80,17 +80,6 @@ window.addEventListener('pointerup', goFullscreen, true);
 window.addEventListener('touchend', goFullscreen, true);
 
 /* ── Home header: wordmark + mascot; parent corner: full screen + lock-in help ── */
-const MASCOT = `<svg viewBox="0 0 120 120" aria-hidden="true">
-  <ellipse cx="60" cy="112" rx="34" ry="6" fill="rgba(60,40,90,0.18)"/>
-  <g class="m-body"><path d="M60 14 C92 14 108 40 108 66 C108 92 88 108 60 108 C32 108 12 92 12 66 C12 40 28 14 60 14Z" fill="#ffd23f"/>
-  <path d="M60 14 C92 14 108 40 108 66 C108 70 107 74 106 78 C96 52 78 40 54 40 C38 40 24 46 14 56 C20 31 38 14 60 14Z" fill="#ffe27a"/>
-  <path d="M52 12 C54 4 62 2 66 8 C62 8 58 10 56 14Z" fill="#ff9a2e"/>
-  <ellipse cx="44" cy="60" rx="7" ry="9" fill="#2b1d33"/><ellipse cx="76" cy="60" rx="7" ry="9" fill="#2b1d33"/>
-  <circle cx="46.5" cy="56.5" r="2.6" fill="#fff"/><circle cx="78.5" cy="56.5" r="2.6" fill="#fff"/>
-  <path d="M54 72 L66 72 L60 80Z" fill="#ff9a2e" stroke="#ff9a2e" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="32" cy="74" r="7" fill="#ff8fa8" opacity="0.6"/><circle cx="88" cy="74" r="7" fill="#ff8fa8" opacity="0.6"/>
-  <path class="m-wing" d="M12 70 C2 62 2 50 10 46 C14 56 16 62 20 68Z" fill="#ffc21a"/>
-  <path d="M108 70 C118 62 118 50 110 46 C106 56 104 62 100 68Z" fill="#ffc21a"/></g></svg>`;
 const header = el('div', 'home-head', home);
 const word = el('div', 'wordmark', header);
 ['Z', 'o', 'e', 'y'].forEach((ch, i) => {
@@ -98,6 +87,10 @@ const word = el('div', 'wordmark', header);
   const m = new Mover(l, { r: [-6, 4, -3, 6][i] });
   l.addEventListener('pointerdown', (e) => { e.stopPropagation(); m.jump(30); m.wiggle(8); Snd.bell(mtof([72, 76, 79, 84][i]), 0.16); });
 });
+const albumBtn = el('div', 'album-btn', header); albumBtn.innerHTML = '<span>📒</span><b></b>';
+const refreshAlbum = () => { albumBtn.querySelector('b').textContent = String(Stickers.owned().length); };
+refreshAlbum();
+albumBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); Snd.blip(760, 0.12); openAlbum(home); });
 const mascot = el('div', 'mascot', header); mascot.innerHTML = MASCOT;
 const mm = new Mover(mascot);
 mascot.addEventListener('pointerdown', (e) => { e.stopPropagation(); mm.jump(40); mm.wiggle(12); mm.squash(0.3); Snd.hop(); Say.say(pick(['Hooray!', 'Yay!'])); });

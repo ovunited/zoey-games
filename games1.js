@@ -7,143 +7,9 @@ const ANIMAL_SETS = [
   { scene: 'jungle', list: [['🦁', 'lion', 'Lion'], ['🐘', 'elephant', 'Elephant'], ['🐵', 'monkey', 'Monkey'], ['🐯', 'tiger', 'Tiger'], ['🐻', 'bear', 'Bear'], ['🐸', 'frog', 'Frog'], ['🦉', 'owl', 'Owl'], ['🦓', 'zebra', 'Zebra']] },
   { scene: 'garden', list: [['🐰', 'bunny', 'Bunny'], ['🐭', 'mouse', 'Mouse'], ['🐦', 'bird', 'Birdie'], ['🐥', 'chick', 'Chick'], ['🦜', 'parrot', 'Parrot'], ['🐝', 'bee', 'Bee'], ['🦃', 'turkey', 'Turkey'], ['🐐', 'goat', 'Goat']] },
 ];
-function Animals(env) {
-  env.root.className = 'screen game';
-  let sceneEl = addScene(env, 'meadow');
-  const grid = el('div', 'agrid', env.root);
-  const hud = makeHud(env, 8);
-  let setIdx = 0, spots = [];
-  const build = () => {
-    const set = ANIMAL_SETS[setIdx % ANIMAL_SETS.length];
-    sceneEl.remove(); sceneEl = addScene(env, set.scene); env.root.prepend(sceneEl);
-    grid.innerHTML = ''; hud.reset(8);
-    spots = shuffle(set.list).map(([ch, voice, name], i) => {
-      const spot = el('div', 'spot', grid);
-      el('div', 'shadow', spot);
-      const breathe = el('div', 'breathe', spot);
-      breathe.style.animationDelay = `-${(i * 0.37).toFixed(2)}s`;
-      const face = el('div', 'aface', breathe, ch);
-      const tick = el('div', 'tick', spot, '⭐');
-      const m = env.mover(face, { s: 0, y: -120 });
-      const tm = env.mover(tick, { s: 0 });
-      env.later(() => { m.s.cfg(0.55, 0.45); m.y.cfg(0.6, 0.5); m.s.t = 1; m.y.t = 0; m.kick(); }, 80 * i);
-      return { spot, face, m, tm, voice, name, got: false };
-    });
-  };
-  build();
-  Say.say('Tap the animals!', { delay: 200 });
-  const play = (s) => {
-    s.m.press(0.9); s.m.squash(0.4); s.m.jump(34); s.m.wiggle(8);
-    Say.say(s.name + '!', { rate: 0.9 });
-    setTimeout(() => speak(s.voice), 650);
-    const p = centerOf(s.spot, env);
-    burst(env.root, p.x, p.y - 30, ['🎵', '🎶', '💛', '✨'], 4);
-    if (!s.got) {
-      s.got = true; s.tm.s.cfg(0.45, 0.45); s.tm.s.t = 1; s.tm.kick();
-      if (hud.add(pick(Object.values(COLORS)))) {
-        env.later(() => celebrate(env, {
-          then: () => {
-            hud.levelUp(); setIdx++;
-            spots.forEach((x, i) => env.later(() => { x.m.y.cfg(1, 0.4); x.m.y.t = -160; x.m.o.t = 0; x.m.kick(); }, i * 60));
-            env.later(build, 700);
-          },
-        }), 1300);
-      }
-    }
-  };
-  env.on(env.root, 'pointerdown', (e) => { const sp = e.target.closest('.spot'); const s = sp && spots.find((x) => x.spot === sp); if (s) play(s); });
-  const up = (e) => { const sp = e.target.closest && e.target.closest('.spot'); const s = sp && spots.find((x) => x.spot === sp); if (s) s.m.release(); };
-  env.on(env.root, 'pointerup', up); env.on(env.root, 'pointercancel', up);
-  makeHint(env, () => { const s = spots.find((x) => !x.got); return s && centerOf(s.spot, env); });
-}
 
 /* ═══════════════════ 2. Bubble pop — count to ten, then faster ═══════════════════ */
 const BUBBLE_SKINS = [null, ['🐶', '🐱', '🐰', '🐻', '🐼', '🐸', '🐥', '🐵'], ['🍓', '🍎', '🍌', '🍊', '🍇', '🍉', '🍒'], ['⭐', '🌟', '💖', '🌈', '🦋', '🌸']];
-function Bubbles(env) {
-  env.root.className = 'screen game';
-  const S = makeCanvas(env), c = S.c;
-  const hud = makeHud(env, 10);
-  let level = 1, busy = false;
-  const speed = () => Math.min(2.6, 1 + 0.22 * (level - 1));
-  const maxB = () => Math.min(26, 12 + level * 2);
-  const bubbles = [], bits = [];
-  const spawn = (x, y, r, blown = false) => {
-    if (bubbles.length >= maxB() + 6) return;
-    const skins = BUBBLE_SKINS[(level - 1) % BUBBLE_SKINS.length];
-    bubbles.push({
-      x, y, r: r || rand(46, 86) * (level > 4 ? 0.9 : 1), hue: rand(0, 360), ph: rand(0, 6.28), vy: rand(40, 75) * speed(),
-      grow: blown ? 0.2 : 1, face: skins ? pick(skins) : null, gold: level >= 3 && Math.random() < 0.08,
-    });
-  };
-  for (let i = 0; i < 9; i++) spawn(rand(60, S.w - 60), rand(S.h * 0.25, S.h + 60));
-  let acc = 0;
-  const popAt = (x, y) => {
-    let hit = false;
-    for (let i = bubbles.length - 1; i >= 0; i--) {
-      const b = bubbles[i], R = b.r * b.grow + 30;
-      if ((b.x - x) ** 2 + (b.y - y) ** 2 >= R * R) continue;
-      bubbles.splice(i, 1); hit = true;
-      Snd.pop(b.r / 55);
-      const n = reduced() ? 6 : 14;
-      for (let k = 0; k < n; k++) { const a = (k / n) * 6.283; bits.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, vx: Math.cos(a) * rand(80, 240), vy: Math.sin(a) * rand(80, 240), life: 0.5, hue: b.gold ? 48 : b.hue }); }
-      bits.push({ ring: true, x: b.x, y: b.y, r: b.r, life: 0.35, hue: b.gold ? 48 : b.hue });
-      if (busy) continue;
-      const col = `hsl(${b.hue},85%,55%)`;
-      hud.add(b.gold ? '#ffc53d' : col);
-      const n2 = hud.count;
-      bigNumber(env, n2, b.x, b.y, b.gold ? '#f5a700' : col);
-      Say.say(NUM_WORDS[n2] || String(n2), { rate: 1 });
-      Snd.count(n2);
-      if (b.gold) Snd.sparkle();
-      if (hud.full) {
-        busy = true;
-        env.later(() => celebrate(env, {
-          line: pick(['Ten! Yay!', 'You counted to ten!', 'Ten bubbles! Hooray!']),
-          then: () => { level = hud.levelUp(); hud.reset(10); busy = false; Say.say('Faster!', { delay: 100 }); },
-        }), 500);
-      }
-    }
-    return hit;
-  };
-  const live = new Map();
-  env.on(env.root, 'pointerdown', (e) => {
-    const p = pos(env, e); live.set(e.pointerId, p);
-    if (!popAt(p.x, p.y)) { spawn(p.x, p.y, rand(44, 70), true); Snd.blip(rand(500, 800), 0.1); }
-  });
-  env.on(env.root, 'pointermove', (e) => { if (!live.has(e.pointerId)) return; const p = pos(env, e); popAt(p.x, p.y); });
-  const end = (e) => live.delete(e.pointerId);
-  env.on(env.root, 'pointerup', end); env.on(env.root, 'pointercancel', end);
-  Say.say('Pop the bubbles, and count!', { delay: 200 });
-
-  const bg = makeLayer(S, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#9fdcff'); g.addColorStop(0.6, '#d8f1ff'); g.addColorStop(1, '#ffe3f1');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.globalAlpha = 0.12; c.fillStyle = '#fff';
-    for (let i = 0; i < 5; i++) { const x = (i / 5) * w; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 70, 0); c.lineTo(x + 220, h); c.lineTo(x + 120, h); c.fill(); }
-  });
-  env.tick((dt, t) => {
-    acc += dt;
-    if (acc > Math.max(0.22, 0.6 - 0.05 * level) && bubbles.length < maxB()) { acc = 0; spawn(rand(50, S.w - 50), S.h + 90); }
-    bg();
-    for (let i = bubbles.length - 1; i >= 0; i--) {
-      const b = bubbles[i];
-      b.grow = Math.min(1, b.grow + dt * 2.2);
-      b.y -= b.vy * dt; b.x += Math.sin(t * 1.3 + b.ph) * 18 * dt;
-      if (b.y < -b.r - 20) { bubbles.splice(i, 1); continue; }
-      const r = b.r * (reduced() ? 1 : (0.3 + 0.7 * b.grow));
-      const spr = bubbleSprite(b.hue, b.gold), k = r / 64;
-      c.drawImage(spr, b.x - 72 * k, b.y - 72 * k, 144 * k, 144 * k);
-      if (b.face) { c.globalAlpha = 0.95; drawSprite(c, b.face, r * 0.95, b.x, b.y + r * 0.05); c.globalAlpha = 1; }
-    }
-    for (let i = bits.length - 1; i >= 0; i--) {
-      const p = bits[i]; p.life -= dt;
-      if (p.life <= 0) { bits.splice(i, 1); continue; }
-      if (p.ring) { p.r += 220 * dt; c.strokeStyle = `hsla(${p.hue},80%,65%,${p.life * 2})`; c.lineWidth = 4; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.stroke(); }
-      else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; c.fillStyle = `hsla(${p.hue},85%,60%,${p.life * 2})`; c.beginPath(); c.arc(p.x, p.y, 6, 0, 6.283); c.fill(); }
-    }
-  });
-}
 
 /* ═══════════════════ 3. Paint studio: colours, stamps, colouring pages ═══════════════════ */
 const PAGES = [null, 'heart', 'star', 'sun', 'fish', 'house', 'flower'];
@@ -198,9 +64,58 @@ function Paint(env) {
     b.hue = (b.hue + len * 0.45) % 360; b.x = x; b.y = y; b.dist += len;
     if (b.dist > 150) { b.dist = 0; Snd.bell(mtof(pentaMidi(Math.floor((1 - y / S.h) * 10), 67)), 0.07); }
   };
+  /* Scratch-to-reveal: a hidden animal under a colourful cover; rubbing clears it. */
+  const REVEALS = [['🐮', 'cow', 'Cow'], ['🐶', 'dog', 'Doggy'], ['🐱', 'cat', 'Kitty'], ['🦆', 'duck', 'Duck'], ['🐷', 'pig', 'Pig'],
+    ['🦁', 'lion', 'Lion'], ['🐘', 'elephant', 'Elephant'], ['🐵', 'monkey', 'Monkey'], ['🐸', 'frog', 'Frog'], ['🦉', 'owl', 'Owl'],
+    ['🐴', 'horse', 'Horse'], ['🐑', 'sheep', 'Sheep'], ['🐥', 'chick', 'Chick'], ['🐻', 'bear', 'Bear']];
+  const C2 = makeCanvas(env, false); C2.cv.classList.add('cover'); C2.cv.style.display = 'none';
+  const rv = { on: false, i: randi(0, REVEALS.length - 1), grid: null, cols: 16, rows: 12, done: false };
+  const paintCover = () => {
+    const c2 = C2.c, w = C2.w, h = C2.h;
+    c2.globalCompositeOperation = 'source-over';
+    const g = c2.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#b794f6'); g.addColorStop(0.5, '#f78fb3'); g.addColorStop(1, '#7ed6df');
+    c2.fillStyle = g; c2.fillRect(0, 0, w, h);
+    c2.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 40; i++) { const x = rand(0, w), y = rand(0, h), r = rand(10, 26); c2.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; c2.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c2.fill(); }
+    rv.grid = new Uint8Array(rv.cols * rv.rows); rv.done = false;
+  };
+  const drawHidden = () => {
+    const [ch] = REVEALS[rv.i % REVEALS.length];
+    c.fillStyle = BG; c.fillRect(0, 0, S.w, S.h);
+    const g = c.createRadialGradient(S.w / 2, S.h * 0.47, 10, S.w / 2, S.h * 0.47, Math.min(S.w, S.h) * 0.6);
+    g.addColorStop(0, '#fff7c2'); g.addColorStop(1, '#ffd6e8'); c.fillStyle = g; c.fillRect(0, 0, S.w, S.h);
+    drawSprite(c, ch, Math.min(S.w, S.h) * 0.55, S.w / 2, S.h * 0.47);
+  };
+  const startReveal = () => { rv.on = true; C2.cv.style.display = ''; drawPage(P.c, null, P.w, P.h); drawHidden(); paintCover(); Say.say('Who is hiding?', { delay: 150 }); };
+  const stopReveal = () => { if (!rv.on) return; rv.on = false; C2.cv.style.display = 'none'; clearAll(); };
+  const scratch = (x0, y0, x1, y1) => {
+    const c2 = C2.c, R = clamp(Math.min(S.w, S.h) * 0.08, 46, 80);
+    c2.globalCompositeOperation = 'destination-out'; c2.lineCap = 'round'; c2.lineWidth = R * 2;
+    c2.beginPath(); c2.moveTo(x0, y0); c2.lineTo(x1, y1); c2.stroke();
+    c2.beginPath(); c2.arc(x1, y1, R, 0, 6.283); c2.fill();
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 20));
+    for (let k = 0; k <= steps; k++) {
+      const x = x0 + (x1 - x0) * k / steps, y = y0 + (y1 - y0) * k / steps;
+      for (let gy = 0; gy < rv.rows; gy++) for (let gx = 0; gx < rv.cols; gx++) {
+        const cx = (gx + 0.5) * S.w / rv.cols, cy = (gy + 0.5) * S.h / rv.rows;
+        if ((cx - x) ** 2 + (cy - y) ** 2 < R * R * 1.4) rv.grid[gy * rv.cols + gx] = 1;
+      }
+    }
+    if (Math.random() < 0.15) Snd.blip(rand(700, 1100), 0.05);
+    const cleared = rv.grid.reduce((a, v) => a + v, 0) / rv.grid.length;
+    if (!rv.done && cleared > 0.55) {
+      rv.done = true;
+      const [, snd, name] = REVEALS[rv.i % REVEALS.length];
+      env.tick(function fade(dt) { C2.cv.style.opacity = String(Math.max(0, (parseFloat(C2.cv.style.opacity || '1')) - dt * 2.5)); if (C2.cv.style.opacity === '0') return false; });
+      Say.say(['Peekaboo!', name + '!']); setTimeout(() => speak(snd), 1300);
+      burst(env.root, S.w / 2, S.h * 0.47, ['✨', '⭐', '💖'], 10, 220);
+      env.later(() => celebrate(env, { then: () => { rv.i++; C2.cv.style.opacity = '1'; if (rv.on) { drawHidden(); paintCover(); Say.say('Who is hiding?', { delay: 150 }); } } }), 2200);
+    }
+  };
   env.on(env.root, 'pointerdown', (e) => {
     if (e.target.closest('.palette')) return;
     const p = pos(env, e);
+    if (rv.on) { brushes.set(e.pointerId, { x: p.x, y: p.y, rv: true }); if (!rv.done) scratch(p.x, p.y, p.x, p.y); return; }
     hueSeed = (hueSeed + 47) % 360;
     const b = { x: p.x, y: p.y, hue: hueSeed, dist: 0, acc: 0 };
     brushes.set(e.pointerId, b);
@@ -209,6 +124,7 @@ function Paint(env) {
   });
   env.on(env.root, 'pointermove', (e) => {
     const b = brushes.get(e.pointerId); if (!b) return;
+    if (b.rv) { const p = pos(env, e); if (!rv.done) scratch(b.x, b.y, p.x, p.y); b.x = p.x; b.y = p.y; return; }
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ce of (evs.length ? evs : [e])) { const p = pos(env, ce); seg(b, p.x, p.y); }
   });
@@ -221,6 +137,7 @@ function Paint(env) {
     ...['red', 'orange', 'yellow', 'green', 'blue', 'purple'].map((n) => ({ k: 'color', col: COLORS[n], say: n[0].toUpperCase() + n.slice(1) + '!' })),
     { k: 'stars', icon: '⭐', say: 'Stars!' },
     { k: 'stamp', icon: '🐾', say: 'Stickers!' },
+    { k: 'reveal', icon: '🎁', say: 'Who is hiding?' },
     { k: 'page', icon: '🖼️', say: 'Colour me in!' },
     { k: 'wipe', icon: '🧽', say: 'All clean!' },
   ];
@@ -232,9 +149,12 @@ function Paint(env) {
     const m = env.mover(b);
     env.on(b, 'pointerdown', (e) => {
       e.stopPropagation(); m.press(0.82); setTimeout(() => m.release(), 120); Snd.blip(760, 0.1);
+      if (it.k === 'reveal') { nodes.forEach((n) => n.classList.toggle('sel', n === b)); startReveal(); return; }
+      if (it.k !== 'wipe') stopReveal();
       Say.say(it.say, { rate: 0.95 });
       if (it.k === 'page') { page = (page + 1) % PAGES.length; if (!PAGES[page]) page = 1; drawPage(P.c, PAGES[page], P.w, P.h); clearAll(); return; }
       if (it.k === 'wipe') {
+        if (rv.on) { drawHidden(); paintCover(); C2.cv.style.opacity = '1'; return; }
         if (wiping) return; wiping = true; Snd.whoosh();
         const p = centerOf(b, env); let r = 0; const R = Math.hypot(S.w, S.h);
         env.tick(function wipe(dt) { r += R * dt * (reduced() ? 4 : 1.8); c.fillStyle = BG; c.beginPath(); c.arc(p.x, p.y, r, 0, 6.283); c.fill(); if (r >= R) { clearAll(); wiping = false; return false; } });
@@ -270,62 +190,6 @@ const COVERS = [
   { ch: '☂️', bg: 'linear-gradient(180deg,#d6efff,#bfe3ff)', move: { x: 0, y: -0.7, r: 30 } },
 ];
 const PEEK_COUNTS = [4, 6, 6, 9];
-function Peekaboo(env) {
-  env.root.className = 'screen game peek';
-  addScene(env, 'garden');
-  const grid = el('div', 'pgrid', env.root);
-  const hud = makeHud(env, 4);
-  let level = 1, slots = [], pool = [];
-  const nextHider = () => { if (!pool.length) pool = shuffle(HIDERS); return pool.pop(); };
-  const build = () => {
-    const n = PEEK_COUNTS[Math.min(level - 1, PEEK_COUNTS.length - 1)];
-    grid.innerHTML = ''; grid.dataset.n = n; hud.reset(n);
-    slots = shuffle(COVERS).slice(0, n).map((cv, i) => {
-      const slot = el('div', 'pslot', grid);
-      slot.style.setProperty('--bg', cv.bg);
-      const an = el('div', 'panimal', slot); const co = el('div', 'pcover', slot, cv.ch);
-      const am = env.mover(an, { s: 0.3, o: 0, y: 30 }); const cm = env.mover(co, { s: 0 });
-      env.later(() => { cm.s.cfg(0.55, 0.45); cm.s.t = 1; cm.kick(); }, 70 * i);
-      const st = { slot, an, co, am, cm, cv, found: false, hider: nextHider() };
-      an.textContent = st.hider[0];
-      return st;
-    });
-  };
-  const open = (st) => {
-    const w = st.slot.clientWidth, h = st.slot.clientHeight, mv = st.cv.move;
-    if (!st.found) {
-      st.found = true;
-      st.cm.x.cfg(0.85, 0.35); st.cm.y.cfg(0.85, 0.35); st.cm.r.cfg(0.85, 0.35);
-      st.cm.x.t = mv.x * w; st.cm.y.t = mv.y * h; st.cm.r.t = mv.r; st.cm.kick();
-      st.am.s.cfg(0.5, 0.42); st.am.o.cfg(1, 0.2); st.am.y.cfg(0.6, 0.4);
-      st.am.s.t = 1; st.am.o.t = 1; st.am.y.t = 0; st.am.kick();
-      Say.say(['Peekaboo!', st.hider[2] + '!']);
-      setTimeout(() => speak(st.hider[1]), 1300);
-      const p = centerOf(st.slot, env); burst(env.root, p.x, p.y, ['✨', '💖', '⭐'], 6);
-      st.an.classList.add('happy');
-      if (hud.add(pick(Object.values(COLORS)))) {
-        env.later(() => celebrate(env, {
-          line: pick(['You found them all!', 'Found everyone! Yay!', 'Hooray, Zoey!']),
-          then: () => {
-            level = hud.levelUp();
-            slots.forEach((x) => { x.am.s.t = 0; x.am.o.t = 0; x.am.kick(); x.cm.s.t = 0; x.cm.kick(); });
-            env.later(build, 450);
-          },
-        }), 1500);
-      }
-    } else {
-      st.am.wiggle(14); st.am.pulse(0.3); st.am.squash(0.3); speak(st.hider[1]); Say.say(st.hider[2] + '!', { polite: true });
-    }
-  };
-  build();
-  Say.say('Who is hiding?', { delay: 200 });
-  env.on(env.root, 'pointerdown', (e) => {
-    const s = e.target.closest('.pslot'); if (!s) return;
-    const st = slots.find((x) => x.slot === s);
-    if (st) { st.cm.press(0.95); setTimeout(() => st.cm.release(), 90); open(st); }
-  });
-  makeHint(env, () => { const s = slots.find((x) => !x.found); return s && centerOf(s.slot, env); });
-}
 
 /* ═══════════════════ 5. Smash keys — mash away; catch the sparkle key to level up ═══════════════════ */
 const KEY_THEMES = [
@@ -421,13 +285,15 @@ function Xylophone(env) {
     const b = el('div', 'bar', row);
     b.style.setProperty('--c', col);
     b.style.height = (88 - i * 5) + '%';
+    const ani = el('div', 'xani', b, ['🐶', '🐱', '🐰', '🐻', '🐼', '🐸', '🐵', '🐥'][i]);
+    const am = env.mover(ani);
     const m = env.mover(b);
     let lt = 0;
     const bar = { b, m, i };
     bar.hit = (fromSong = false) => {
       m.s.cfg(1, 0.12); m.s.t = 0.95; m.kick();
       m.y.cfg(0.5, 0.35); m.y.vel += 260; m.kick();
-      Snd.xylo(mtof(notes[i] + 12));
+      Snd.xylo(mtof(notes[i] + 12)); am.jump(46); am.wiggle(8);
       b.classList.add('lit'); clearTimeout(lt); lt = setTimeout(() => { b.classList.remove('lit'); m.release(); }, 150);
       const p = centerOf(b, env); burst(env.root, p.x, p.y - b.clientHeight * 0.3, ['🎵', '🎶'], fromSong ? 3 : 2, 120);
     };

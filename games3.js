@@ -8,6 +8,7 @@ const ABC = [
   ['S', 'sun', '☀️'], ['T', 'turtle', '🐢'], ['U', 'umbrella', '☂️'], ['V', 'van', '🚐'], ['W', 'whale', '🐳'], ['X', 'xylophone', '🎹'],
   ['Y', 'yo-yo', '🪀'], ['Z', 'zebra', '🦓'],
 ];
+const ABC_SOUNDS = { cat: 'cat', dog: 'dog', elephant: 'elephant', fish: 'fish', lion: 'lion', monkey: 'monkey', owl: 'owl', pig: 'pig', whale: 'whale', zebra: 'zebra' };
 const LETTER_COLS = ['#ff4d5e', '#ff9a2e', '#f5b800', '#3cc56b', '#3d8bff', '#9b5de5', '#ff6fb5', '#16c2c2'];
 const ARROW = '<svg viewBox="0 0 60 60"><path d="M22 14 L40 30 L22 46" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -49,6 +50,8 @@ function Letters(env) {
       // a second tap (after the letter was heard) moves on — toddlers don't need to find the arrow
       if (heard.has(idx) && performance.now() - shownAt > 1200) { goNext(); return; }
       Say.say(phrase(idx % 26)); shownAt = performance.now();
+      const word = ABC[idx % 26][1];
+      if (ABC_SOUNDS[word]) setTimeout(() => speak(ABC_SOUNDS[word]), 1500); // C is for cat… meow!
       bm.press(0.9); setTimeout(() => bm.release(), 120); bm.wiggle(10); pm.jump(50); pm.squash(0.3);
       Snd.bell(mtof(pentaMidi(idx % 10, 67)), 0.12);
       const p = centerOf(card, env); burst(env.root, p.x, p.y, ['✨', '⭐', '💖'], 5);
@@ -123,13 +126,13 @@ function Letters(env) {
 }
 
 /* ═══════════════════ 14. 123 ═══════════════════ */
-const COUNT_THINGS = ['🦆', '🍎', '⭐', '🐟', '🎈', '🐞', '🍓', '🐥', '🌸', '🚗'];
+const COUNT_THINGS = [['🦆', 'duck'], ['🐶', 'dog'], ['🐱', 'cat'], ['🐷', 'pig'], ['🐮', 'cow'], ['🐸', 'frog'], ['🐥', 'chick'], ['🐑', 'sheep'], ['🐴', 'horse'], ['🐝', 'bee']];
 function Numbers(env) {
   env.root.className = 'screen game num';
   addScene(env, 'meadow');
   const hud = makeHud(env, 5);
   const area = el('div', 'num-area', env.root);
-  let level = 1, busy = false, seq = [], si = 0, n = 1, filled = 0, slots = [], numEl = null, nm = null, targets = [], ti = 0;
+  let level = 1, busy = false, curSound = null, lastFill = 0, seq = [], si = 0, n = 1, filled = 0, slots = [], numEl = null, nm = null, targets = [], ti = 0;
   const col = (k) => LETTER_COLS[k % LETTER_COLS.length];
   const seqFor = (lv) => {
     const block = Math.floor((lv - 1) / 2) % 3;
@@ -144,7 +147,7 @@ function Numbers(env) {
     numEl = el('div', 'nbig', left, String(n)); numEl.style.color = col(n);
     nm = env.mover(left, { s: 0 }); nm.s.cfg(0.5, 0.45); nm.s.t = 1; nm.kick();
     const tray = el('div', 'ntray', area); tray.dataset.n = n;
-    const thing = COUNT_THINGS[(n - 1) % COUNT_THINGS.length];
+    const [thing, thingSound] = COUNT_THINGS[(n - 1) % COUNT_THINGS.length]; curSound = thingSound;
     slots = Array.from({ length: n }, (_, k) => {
       const s = el('div', 'nslot', tray); const it = el('span', '', s, thing);
       const m = env.mover(it, { s: 0 });
@@ -154,11 +157,13 @@ function Numbers(env) {
     area._hint = () => { const sl = slots[filled]; return sl ? centerOf(sl.s, env) : null; };
   };
   const fill = () => {
-    if (busy || filled >= n) return;
+    if (busy || filled >= n || performance.now() - lastFill < 650) return; // one at a time, so every number is heard
+    lastFill = performance.now();
     const sl = slots[filled++];
     sl.m.s.cfg(0.45, 0.42); sl.m.s.t = 1; sl.m.kick(); sl.s.classList.add('on');
     Snd.count(filled);
     Say.say(NUM_WORDS[filled] + '!');
+    if (curSound) setTimeout(() => { lastVoice[curSound] = 0; speak(curSound); }, 420); // each duck quacks as it's counted
     const p = centerOf(sl.s, env); bigNumber(env, filled, p.x, p.y - 40, col(filled));
     if (filled === n) {
       busy = true;
