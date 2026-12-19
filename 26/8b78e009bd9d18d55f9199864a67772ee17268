@@ -1,0 +1,35 @@
+app.js
+  s_e13647b2d1ead2::t_2f5d84f472e4b6 64,82-103,105-123,127-128,138-145,147-148
+core.js
+  s_e13647b2d1ead2::t_b19328034bf93b 34,124,127-134,264-287,291,293-295,300,302-310,312-314,321-323,326-327,333,373,384-427,562,570,603
+games1.js
+  s_e13647b2d1ead2::t_9759b952c2585a 118-124,128,135-136,337,369,461-464,466
+games2.js
+  s_e13647b2d1ead2::t_0fb145a2904589 70-71,73-77,79-85,289-290,325-326,328-329,331-339,507-511,610-611,613,699-700
+games3.js
+  s_e13647b2d1ead2::t_d67cee0e4d18af 39,41-46,49-51,71
+sfx/CREDITS.txt
+  s_e13647b2d1ead2::t_7a44c37eb8c2e7 1-194
+sfx/index.json
+  s_e13647b2d1ead2::t_807631921cf5ec 1
+style.css
+  s_e13647b2d1ead2::t_a91fa3c28529fa 4,40-41,49-52,54-57,60,62-86,96,126,128,150,192,222,243,269,290,293,330,341,362,396,405,452-453
+sw.js
+  s_e13647b2d1ead2::t_7ce035d37e02d9 2,26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "268b78e009bd9d18d55f9199864a67772ee17268",
+  "prompts": {},
+  "sessions": {
+    "s_e13647b2d1ead2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa2c32b6-1859-4b05-b185-5fd28169cc74",
+        "model": "unknown"
+      },
+      "human_author": "ovunited <ovunited@users.noreply.github.com>"
+    }
+  }
+}
