@@ -1,0 +1,25 @@
+app.js
+  s_e13647b2d1ead2::t_5ead6237de2990 99-108,112,114,141-148
+index.html
+  s_e13647b2d1ead2::t_b4cfc6604a6b89 24-25
+style.css
+  s_e13647b2d1ead2::t_e7c5b7b84f7041 101,104,537-546
+sw.js
+  s_e13647b2d1ead2::t_aea4e1bfffe39d 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7b6fcd7c71594a969bf3c7a0a39425238064e0bc",
+  "prompts": {},
+  "sessions": {
+    "s_e13647b2d1ead2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa2c32b6-1859-4b05-b185-5fd28169cc74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ovunited <ovunited@users.noreply.github.com>"
+    }
+  }
+}
