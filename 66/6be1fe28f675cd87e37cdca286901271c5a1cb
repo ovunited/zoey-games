@@ -1,0 +1,39 @@
+app.js
+  s_e13647b2d1ead2::t_97f6fd62ffb7e5 66,90-93
+core.js
+  s_e13647b2d1ead2::t_b46f0b72c58b12 397-398,406,409
+deep1.js
+  s_e13647b2d1ead2::t_264d111509111f 1-418
+deep2.js
+  s_e13647b2d1ead2::t_760338ed162077 1-450
+games1.js
+  s_e13647b2d1ead2::t_344fd565769ecd 67-114,118,127,140,152-153,157,288-289,296
+games3.js
+  s_e13647b2d1ead2::t_50377a4b9600ec 11,53-54,129,135,150,160-161,166
+index.html
+  s_e13647b2d1ead2::t_a9071e4c613681 35-37
+style.css
+  s_e13647b2d1ead2::t_bb540439997619 454-536
+sw.js
+  s_e13647b2d1ead2::t_a167a4da65740c 2,4
+voice/index.json
+  s_e13647b2d1ead2::t_05bc3a1c3f6c6d 1
+world.js
+  s_e13647b2d1ead2::t_f8bd9469684bf9 1-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "666be1fe28f675cd87e37cdca286901271c5a1cb",
+  "prompts": {},
+  "sessions": {
+    "s_e13647b2d1ead2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa2c32b6-1859-4b05-b185-5fd28169cc74",
+        "model": "unknown"
+      },
+      "human_author": "ovunited <ovunited@users.noreply.github.com>"
+    }
+  }
+}
