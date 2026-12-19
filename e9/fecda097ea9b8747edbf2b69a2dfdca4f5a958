@@ -1,0 +1,19 @@
+sw.js
+  s_e13647b2d1ead2::t_30c6589617b46d 2,7-14,17,20-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e9fecda097ea9b8747edbf2b69a2dfdca4f5a958",
+  "prompts": {},
+  "sessions": {
+    "s_e13647b2d1ead2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa2c32b6-1859-4b05-b185-5fd28169cc74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ovunited <ovunited@users.noreply.github.com>"
+    }
+  }
+}
