@@ -67,19 +67,22 @@ function Sea(env) {
   });
   Say.say('Tap the sea friends!', { delay: 200 });
   makeHint(env, () => { const f = fish[0]; return f && { x: f.x, y: fy(f, T) + 30 }; }, 7000);
+  const seaBg = makeLayer(S, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#7fdcff'); g.addColorStop(0.5, '#2aa5e0'); g.addColorStop(1, '#0e5fa3');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalAlpha = 0.08; c.fillStyle = '#fff';
+    for (let i = 0; i < 4; i++) { const x = ((i + 0.3) / 4) * w; c.beginPath(); c.moveTo(x - 30, 0); c.lineTo(x + 30, 0); c.lineTo(x + 140, h); c.lineTo(x + 40, h); c.fill(); }
+    c.globalAlpha = 1;
+    const sandY = h * 0.93;
+    c.fillStyle = '#f2d38b'; c.beginPath(); c.moveTo(0, sandY);
+    for (let x = 0; x <= w; x += 40) c.lineTo(x, sandY + Math.sin(x * 0.01) * 10);
+    c.lineTo(w, h); c.lineTo(0, h); c.fill();
+    for (const sh of shells) drawSprite(c, sh.ch, 30, sh.x * w, h * 0.965);
+  });
   env.tick((dt, t) => {
     T = t; const U = unit();
-    const g = c.createLinearGradient(0, 0, 0, S.h);
-    g.addColorStop(0, '#7fdcff'); g.addColorStop(0.5, '#2aa5e0'); g.addColorStop(1, '#0e5fa3');
-    c.fillStyle = g; c.fillRect(0, 0, S.w, S.h);
-    c.save(); c.globalAlpha = 0.08; c.fillStyle = '#fff';
-    for (let i = 0; i < 4; i++) { const x = ((i + 0.3) / 4) * S.w + Math.sin(t * 0.2 + i) * 30; c.beginPath(); c.moveTo(x - 30, 0); c.lineTo(x + 30, 0); c.lineTo(x + 140, S.h); c.lineTo(x + 40, S.h); c.fill(); }
-    c.restore();
-    const sandY = S.h * 0.93;
-    c.fillStyle = '#f2d38b'; c.beginPath(); c.moveTo(0, sandY);
-    for (let x = 0; x <= S.w; x += 40) c.lineTo(x, sandY + Math.sin(x * 0.01) * 10);
-    c.lineTo(S.w, S.h); c.lineTo(0, S.h); c.fill();
-    for (const s of shells) drawSprite(c, s.ch, 30, s.x * S.w, S.h * 0.965);
+    seaBg();
     c.lineCap = 'round';
     for (const w of weeds) {
       const x = w.x * S.w, top = S.h * (0.93 - w.h), sway = reduced() ? 0 : Math.sin(t * 0.9 + w.ph) * 26;
@@ -283,8 +286,8 @@ function Fireworks(env) {
   };
   const explode = (x, y, quiet = false) => {
     const [name, a, b] = pick(PAL);
-    let n = reduced() ? 36 : 84;
-    if (parts.length > 1100) n = 24;
+    let n = reduced() ? 30 : 56;
+    if (parts.length > 600) n = 18;
     const kinds = ['burst', 'ring'].concat(level >= 2 ? ['heart'] : [], level >= 3 ? ['star'] : []);
     const kind = pick(kinds);
     for (let i = 0; i < n; i++) {
@@ -319,18 +322,21 @@ function Fireworks(env) {
     }
   };
   Say.say('Tap the sky!', { delay: 200 });
-  env.tick((dt, t) => {
-    const g = c.createLinearGradient(0, 0, 0, S.h);
+  const skyBg = makeLayer(S, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#0b0a2a'); g.addColorStop(1, '#2b1d5c');
-    c.globalCompositeOperation = 'source-over';
-    c.fillStyle = g; c.fillRect(0, 0, S.w, S.h);
-    for (const s of stars) { c.globalAlpha = reduced() ? 0.7 : 0.45 + 0.4 * Math.sin(t * 1.5 + s.ph); c.fillStyle = '#fff'; c.beginPath(); c.arc(s.x * S.w, s.y * S.h, s.r, 0, 6.283); c.fill(); }
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (const st of stars) { c.globalAlpha = 0.4 + 0.5 * Math.random(); c.fillStyle = '#fff'; c.beginPath(); c.arc(st.x * w, st.y * h, st.r, 0, 6.283); c.fill(); }
     c.globalAlpha = 1;
-    c.fillStyle = '#fff6d6'; c.beginPath(); c.arc(S.w * 0.86, S.h * 0.16, 38, 0, 6.283); c.fill();
-    c.fillStyle = '#16113a'; c.beginPath(); c.arc(S.w * 0.86 + 16, S.h * 0.16 - 10, 36, 0, 6.283); c.fill();
-    c.fillStyle = '#160f35'; c.beginPath(); c.moveTo(0, S.h);
-    for (let x = 0; x <= S.w; x += 30) c.lineTo(x, S.h * 0.9 - Math.sin(x * 0.006) * S.h * 0.04 - Math.sin(x * 0.017) * 12);
-    c.lineTo(S.w, S.h); c.fill();
+    c.fillStyle = '#fff6d6'; c.beginPath(); c.arc(w * 0.86, h * 0.16, 38, 0, 6.283); c.fill();
+    c.fillStyle = '#16113a'; c.beginPath(); c.arc(w * 0.86 + 16, h * 0.16 - 10, 36, 0, 6.283); c.fill();
+    c.fillStyle = '#160f35'; c.beginPath(); c.moveTo(0, h);
+    for (let x = 0; x <= w; x += 30) c.lineTo(x, h * 0.9 - Math.sin(x * 0.006) * h * 0.04 - Math.sin(x * 0.017) * 12);
+    c.lineTo(w, h); c.fill();
+  });
+  env.tick((dt, t) => {
+    c.globalCompositeOperation = 'source-over';
+    skyBg();
     c.globalCompositeOperation = 'lighter';
     for (let i = rockets.length - 1; i >= 0; i--) {
       const r = rockets[i]; r.t += dt;
@@ -498,11 +504,11 @@ function Feed(env) {
 
 /* ═══════════════════ 11. Picture puzzle — 2, 3, 4, then 6 pieces ═══════════════════ */
 const PUZZLES = [
-  { ch: '🐶', v: 'dog', name: 'Doggy', bg: ['#ffd6a5', '#ffb4a2'] }, { ch: '🐱', v: 'cat', name: 'Kitty', bg: ['#cdb4ff', '#ffc8dd'] },
-  { ch: '🐮', v: 'cow', name: 'Cow', bg: ['#b9fbc0', '#98f5e1'] }, { ch: '🦁', v: 'lion', name: 'Lion', bg: ['#ffe066', '#ffb703'] },
-  { ch: '🐸', v: 'frog', name: 'Frog', bg: ['#a0e7e5', '#b4f8c8'] }, { ch: '🐷', v: 'pig', name: 'Pig', bg: ['#ffc8dd', '#ffafcc'] },
-  { ch: '🐘', v: 'elephant', name: 'Elephant', bg: ['#bde0fe', '#a2d2ff'] }, { ch: '🐰', v: 'bunny', name: 'Bunny', bg: ['#fde4cf', '#f1c0e8'] },
-  { ch: '🐵', v: 'monkey', name: 'Monkey', bg: ['#ffd6a5', '#fdffb6'] }, { ch: '🦆', v: 'duck', name: 'Duck', bg: ['#9bf6ff', '#caffbf'] },
+  { ch: '🐶', v: 'dog', name: 'Doggy', bg: ['#ff9f43', '#ff5d73'] }, { ch: '🐱', v: 'cat', name: 'Kitty', bg: ['#9b5de5', '#f15bb5'] },
+  { ch: '🐮', v: 'cow', name: 'Cow', bg: ['#3cc56b', '#00b4d8'] }, { ch: '🦁', v: 'lion', name: 'Lion', bg: ['#ffbe0b', '#fb5607'] },
+  { ch: '🐸', v: 'frog', name: 'Frog', bg: ['#06d6a0', '#118ab2'] }, { ch: '🐷', v: 'pig', name: 'Pig', bg: ['#ff6fb5', '#ff4d5e'] },
+  { ch: '🐘', v: 'elephant', name: 'Elephant', bg: ['#3d8bff', '#9b5de5'] }, { ch: '🐰', v: 'bunny', name: 'Bunny', bg: ['#ff9a8b', '#ff6a88'] },
+  { ch: '🐵', v: 'monkey', name: 'Monkey', bg: ['#ffd23f', '#ff9a2e'] }, { ch: '🦆', v: 'duck', name: 'Duck', bg: ['#00c2d1', '#3cc56b'] },
 ];
 const PUZZLE_GRIDS = [[2, 1], [3, 1], [2, 2], [3, 2]];
 function Puzzle(env) {
@@ -601,8 +607,10 @@ function Puzzle(env) {
       pc.cv.classList.remove('drag');
       if (tap) { pc.m.jump(30); pc.m.wiggle(6); Snd.hop(); pc.m.s.cfg(0.6, 0.3); pc.m.s.t = 1; pc.m.kick(); frame.classList.add('glow'); setTimeout(() => frame.classList.remove('glow'), 800); return; }
       const near = Math.min(Math.hypot(pc.target.x - pc.m.x.v, pc.target.y - pc.m.y.v), Math.hypot(pc.target.x - pc.m.x.v - project(vx), pc.target.y - pc.m.y.v - project(vy)));
+      const pcx = pc.m.x.v + P / cols / 2, pcy = pc.m.y.v + P / rows / 2;
+      const overFrame = pcx > fx - 40 && pcx < fx + P + 40 && pcy > fy - 40 && pcy < fy + P + 40; // anywhere on the frame counts
       pc.m.s.cfg(0.6, 0.3); pc.m.s.t = 1;
-      if (near < snapR()) {
+      if (near < snapR() || overFrame) {
         pc.placed = true; pc.cv.classList.add('in');
         pc.m.x.cfg(0.85, 0.32); pc.m.y.cfg(0.85, 0.32); pc.m.x.t = pc.target.x; pc.m.y.t = pc.target.y; pc.m.x.vel = vx * 0.4; pc.m.y.vel = vy * 0.4; pc.m.kick();
         Snd.thunk(); setTimeout(() => Snd.bell(mtof(pentaMidi(hud.count + 5, 60)), 0.18), 90);
@@ -688,10 +696,8 @@ function Balloons(env) {
       if (b.y < -b.r * 3) { balloons.splice(i, 1); continue; }
       c.strokeStyle = 'rgba(80,60,90,0.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, b.y + b.r * 1.15);
       c.bezierCurveTo(x + 12, b.y + b.r * 1.6, x - 12, b.y + b.r * 2.0, x + 4, b.y + b.r * 2.5); c.stroke();
-      const g = c.createRadialGradient(x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, x, b.y, b.r * 1.2);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, COLORS[b.col]); g.addColorStop(1, COLORS[b.col]);
-      c.fillStyle = g; c.beginPath(); c.ellipse(x, b.y, b.r, b.r * 1.18, 0, 0, 6.283); c.fill();
-      c.fillStyle = COLORS[b.col]; c.beginPath(); c.moveTo(x - 7, b.y + b.r * 1.22); c.lineTo(x + 7, b.y + b.r * 1.22); c.lineTo(x, b.y + b.r * 1.1); c.fill();
+      const spr = balloonSprite(COLORS[b.col]), k = b.r / 60;
+      c.drawImage(spr, x - (spr.width / 2) * k, b.y - (60 * 1.18 + 6) * k, spr.width * k, spr.height * k);
       if (target && b.col === target && !reduced()) { c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 4; c.beginPath(); c.ellipse(x, b.y, b.r + 6 + Math.sin(t * 6) * 3, b.r * 1.18 + 6 + Math.sin(t * 6) * 3, 0, 0, 6.283); c.stroke(); }
       b.drawX = x;
     }

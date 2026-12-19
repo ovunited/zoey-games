@@ -36,11 +36,19 @@ function Letters(env) {
       cm.x.snap(dir * env.root.clientWidth * 0.6); cm.s.snap(dir ? 1 : 0); cm.o.snap(dir ? 0 : 1); cm.apply();
       cm.x.cfg(0.8, 0.45); cm.s.cfg(0.55, 0.45); cm.o.cfg(1, 0.3); cm.x.t = 0; cm.s.t = 1; cm.o.t = 1; cm.kick();
       nm.s.cfg(1, 0.3); nm.s.t = heard.has(idx) ? 1 : 0; nm.kick();
-      next.classList.remove('ready');
+      next.classList.remove('ready'); shownAt = performance.now();
     };
+    const goNext = () => {
+      Snd.whoosh();
+      cm.x.cfg(1, 0.3); cm.x.t = -env.root.clientWidth * 0.7; cm.o.t = 0; cm.kick();
+      idx++; env.later(() => show(1), 220);
+    };
+    let shownAt = 0;
     const tapCard = () => {
       if (busy) return;
-      Say.say(phrase(idx % 26));
+      // a second tap (after the letter was heard) moves on — toddlers don't need to find the arrow
+      if (heard.has(idx) && performance.now() - shownAt > 1200) { goNext(); return; }
+      Say.say(phrase(idx % 26)); shownAt = performance.now();
       bm.press(0.9); setTimeout(() => bm.release(), 120); bm.wiggle(10); pm.jump(50); pm.squash(0.3);
       Snd.bell(mtof(pentaMidi(idx % 10, 67)), 0.12);
       const p = centerOf(card, env); burst(env.root, p.x, p.y, ['✨', '⭐', '💖'], 5);
@@ -60,9 +68,7 @@ function Letters(env) {
     env.on(card, 'pointerdown', tapCard);
     env.on(next, 'pointerdown', (e) => {
       e.stopPropagation(); if (busy || !heard.has(idx)) return;
-      nm.press(0.85); setTimeout(() => nm.release(), 120); Snd.whoosh();
-      cm.x.cfg(1, 0.3); cm.x.t = -env.root.clientWidth * 0.7; cm.o.t = 0; cm.kick();
-      idx++; env.later(() => show(1), 220);
+      nm.press(0.85); setTimeout(() => nm.release(), 120); goNext();
     });
     show(0);
     nodes = [card, next];

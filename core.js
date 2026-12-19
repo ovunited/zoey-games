@@ -31,6 +31,7 @@ const Loop = {
   remove(f) { this.fns.delete(f); },
   kick() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(Loop.frame); } },
   frame(t) {
+    if (t - Loop.last < 15) { Loop.raf = requestAnimationFrame(Loop.frame); return; } // cap ~60 fps: half the work on 120 Hz screens
     const dt = Math.min(0.05, Math.max(0, (t - Loop.last) / 1000));
     Loop.last = t; Loop.raf = 0;
     for (const f of [...Loop.fns]) {
@@ -120,9 +121,17 @@ const A = {
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       }
       if (this.ctx.state !== 'running') this.ctx.resume();
+      this.awake();
     } catch (e) {}
   },
-  go(cost = 1) { return !!this.ctx && this.voices + cost <= this.MAX; },
+  idle: 0,
+  awake() { // keep the audio engine running only while sounds play; it sleeps after 12 s of quiet
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    clearTimeout(this.idle);
+    this.idle = setTimeout(() => { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }, 12000);
+  },
+  go(cost = 1) { if (!this.ctx || this.voices + cost > this.MAX) return false; this.awake(); return true; },
   _env(now, { a = 0.005, h = 0, d = 0.4, g = 0.3 }) {
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
@@ -252,53 +261,76 @@ const Voice = {
   fish() { Snd.blub(); },
   whale() { A.tone(300, { curve: [[0.6, 520], [1.4, 260]], a: 0.2, h: 0.8, d: 0.4, g: 0.16, vib: 8, vibRate: 4 }); },
 };
+/* Real animal recordings (sfx/*.m4a, freely licensed, see sfx/CREDITS.txt); synthesised voice is only a fallback. */
+const Sfx = {
+  list: null, buf: {}, g: null,
+  init() {
+    if (this.list || !A.ctx) return this.list;
+    this.list = fetch('sfx/index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []).then((keys) => {
+      keys.forEach((k) => fetch('sfx/' + k + '.m4a').then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => ab && new Promise((res) => { try { A.ctx.decodeAudioData(ab, res, () => res(null)); } catch (e) { res(null); } }))
+        .then((b) => { if (b) this.buf[k] = b; }).catch(() => {}));
+      return new Set(keys);
+    });
+    return this.list;
+  },
+  play(k) {
+    const b = this.buf[k]; if (!b) return false;
+    A.awake();
+    if (!this.g) { this.g = A.ctx.createGain(); this.g.gain.value = 0.9; this.g.connect(A.out); }
+    const trim = { monkey: 0.5, lion: 0.75, tiger: 0.75, elephant: 0.8 }[k]; // gentler for little ears
+    const src = A.ctx.createBufferSource(); src.buffer = b;
+    if (trim) { const g = A.ctx.createGain(); g.gain.value = trim; src.connect(g); g.connect(this.g); } else src.connect(this.g);
+    src.start(A.ctx.currentTime + 0.01);
+    return true;
+  },
+};
 const lastVoice = {};
 function speak(name) {
   const now = performance.now();
-  if (!A.go(4) || now - (lastVoice[name] || 0) < 180) return;
+  if (!A.ctx || now - (lastVoice[name] || 0) < 250) return;
   lastVoice[name] = now;
-  (Voice[name] || Voice.bunny)();
+  Sfx.init();
+  if (Sfx.play(name)) return;
+  if (A.go(4)) (Voice[name] || Voice.bunny)();
 }
 
 /* ═══════════════════ Voice: pre-recorded clips (Piper "lessac" voice), bundled and offline ═══════════════════ */
 const Say = {
-  buf: {}, loading: null, cur: [], last: 0, until: 0, g: null, missing: new Set(),
+  buf: {}, pending: {}, cur: [], last: 0, until: 0, g: null, missing: new Set(),
   key(t) { return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\s+/g, '-'); },
-  load() {
-    if (this.loading || !A.ctx) return this.loading;
-    const decode = (ab) => new Promise((res) => { try { A.ctx.decodeAudioData(ab, res, () => res(null)); } catch (e) { res(null); } });
-    this.loading = fetch('voice/index.json').then((r) => r.json()).then((keys) => Promise.all(keys.map((k) =>
-      fetch('voice/' + k + '.m4a').then((r) => r.arrayBuffer()).then(decode).then((b) => { if (b) this.buf[k] = b; }).catch(() => {}))))
-      .catch(() => {});
-    return this.loading;
+  // Clips are decoded on first use (and kept), so memory and start-up work stay small.
+  get(k) {
+    if (this.buf[k]) return Promise.resolve(this.buf[k]);
+    if (!this.pending[k]) {
+      this.pending[k] = fetch('voice/' + k + '.m4a').then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => ab && new Promise((res) => { try { A.ctx.decodeAudioData(ab, res, () => res(null)); } catch (e) { res(null); } }))
+        .then((b) => { if (b) this.buf[k] = b; else this.missing.add(k); return b; }).catch(() => { this.missing.add(k); return null; });
+    }
+    return this.pending[k];
   },
-  prime() { if (A.ctx) this.load(); },
-  out() { if (!this.g) { this.g = A.ctx.createGain(); this.g.gain.value = 1.6; this.g.connect(A.out); } return this.g; },
+  load() { Sfx.init(); if (A.ctx) ['yay', 'hooray', 'great-job', 'one', 'two', 'three'].forEach((k) => this.get(k)); }, // warm a few
+  prime() { this.load(); },
+  out() { if (!this.g) { this.g = A.ctx.createGain(); this.g.gain.value = 1.4; this.g.connect(A.out); } return this.g; },
   say(text, { interrupt = true, delay = 0, polite = false } = {}) {
     if (!A.ctx) return;
     const parts = (Array.isArray(text) ? text : [text]).map((t) => this.key(t));
     const asked = performance.now();
     if (polite && (asked < this.until || asked - this.last < 900)) return;
     this.last = asked;
-    const go = () => {
-      if (parts.some((k) => !this.buf[k]) && this.loading && performance.now() - asked < 1500) { // first words may still be decoding
-        this.loading.then(() => { if (performance.now() - asked < 1800) go2(); });
-        return;
-      }
-      go2();
-    };
-    const go2 = () => {
+    const go = () => Promise.all(parts.map((k) => this.get(k))).then((bufs) => {
+      if (performance.now() - asked > delay + 1500) return; // too late to be meaningful
+      A.awake();
       if (interrupt) this.stop();
       let t = A.ctx.currentTime + 0.02;
-      for (const k of parts) {
-        const b = this.buf[k];
-        if (!b) { this.missing.add(k); continue; }
+      for (const b of bufs) {
+        if (!b) continue;
         const src = A.ctx.createBufferSource(); src.buffer = b; src.connect(this.out()); src.start(t);
         this.cur.push(src); src.onended = () => { this.cur = this.cur.filter((x) => x !== src); };
         t += Math.max(0.1, b.duration - 0.08);
       }
       this.until = performance.now() + (t - A.ctx.currentTime) * 1000;
-    };
+    });
     if (delay) setTimeout(go, delay); else go();
   },
   stop() { for (const s of this.cur) { try { s.stop(); } catch (e) {} } this.cur = []; this.until = 0; },
@@ -338,7 +370,7 @@ function makeCanvas(env, keep = false, parent) {
     if (!w || !h || (w === S.w && h === S.h)) return;
     let copy = null;
     if (keep && S.w) { copy = document.createElement('canvas'); copy.width = cv.width; copy.height = cv.height; copy.getContext('2d').drawImage(cv, 0, 0); }
-    S.dpr = Math.min(2, window.devicePixelRatio || 1); S.w = w; S.h = h;
+    S.dpr = Math.min(1.5, window.devicePixelRatio || 1); S.w = w; S.h = h;
     cv.width = Math.round(w * S.dpr); cv.height = Math.round(h * S.dpr);
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
     if (S.onresize) S.onresize(copy);
@@ -347,6 +379,50 @@ function makeCanvas(env, keep = false, parent) {
   fit();
   env.on(window, 'resize', () => requestAnimationFrame(fit));
   return S;
+}
+
+/* Paint something once into an offscreen canvas and blit it each frame (re-paints only on resize). */
+function makeLayer(S, paint) {
+  let cv = null, w = 0, h = 0;
+  return () => {
+    if (!cv || w !== S.w || h !== S.h) {
+      cv = document.createElement('canvas'); w = S.w; h = S.h;
+      cv.width = Math.round(w * S.dpr); cv.height = Math.round(h * S.dpr);
+      const c = cv.getContext('2d'); c.scale(S.dpr, S.dpr); paint(c, w, h);
+    }
+    S.c.drawImage(cv, 0, 0, S.w, S.h);
+  };
+}
+const bubbleSprites = new Map();
+function bubbleSprite(hue, gold) {
+  const key = gold ? 'g' : String(Math.round(hue / 30) % 12);
+  let cv = bubbleSprites.get(key);
+  if (cv) return cv;
+  const R = 64, P = 8, h = gold ? 48 : Math.round(hue / 30) * 30;
+  cv = document.createElement('canvas'); cv.width = cv.height = (R + P) * 2;
+  const c = cv.getContext('2d'), x = R + P, y = R + P;
+  const rg = c.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R);
+  if (gold) { rg.addColorStop(0, 'rgba(255,255,235,0.95)'); rg.addColorStop(0.6, 'rgba(255,214,80,0.55)'); rg.addColorStop(1, 'rgba(245,167,0,0.8)'); }
+  else { rg.addColorStop(0, 'rgba(255,255,255,0.85)'); rg.addColorStop(0.55, `hsla(${h},90%,85%,0.22)`); rg.addColorStop(1, `hsla(${(h + 60) % 360},90%,70%,0.55)`); }
+  c.fillStyle = rg; c.beginPath(); c.arc(x, y, R, 0, 6.283); c.fill();
+  c.lineWidth = 4; c.strokeStyle = gold ? 'rgba(245,167,0,0.9)' : `hsla(${h},80%,70%,0.6)`; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.9)'; c.beginPath(); c.ellipse(x - R * 0.4, y - R * 0.45, R * 0.18, R * 0.1, -0.6, 0, 6.283); c.fill();
+  bubbleSprites.set(key, cv);
+  return cv;
+}
+const balloonSprites = new Map();
+function balloonSprite(col) {
+  let cv = balloonSprites.get(col);
+  if (cv) return cv;
+  const r = 60, W = r * 2 + 20, H = r * 2.4 + 20;
+  cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), x = W / 2, y = r * 1.18 + 6;
+  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.2);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, col); g.addColorStop(1, col);
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, r * 1.18, 0, 0, 6.283); c.fill();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x - 8, y + r * 1.22); c.lineTo(x + 8, y + r * 1.22); c.lineTo(x, y + r * 1.1); c.fill();
+  balloonSprites.set(col, cv);
+  return cv;
 }
 
 const sprites = new Map();
@@ -483,7 +559,7 @@ function cloudsSvg(n = 4, y0 = 40, y1 = 260) {
   let s = '';
   for (let i = 0; i < n; i++) {
     const y = rand(y0, y1), sc = rand(0.6, 1.2), dur = rand(70, 120), delay = -rand(0, dur);
-    s += `<g class="drift" style="animation-duration:${dur}s;animation-delay:${delay}s"><g transform="translate(0 ${y}) scale(${sc})" fill="#fff" opacity="0.92">
+    s += `<g transform="translate(${rand(-100, 1500).toFixed(0)} 0)"><g transform="translate(0 ${y}) scale(${sc})" fill="#fff" opacity="0.92">
       <ellipse cx="60" cy="30" rx="60" ry="26"/><circle cx="40" cy="18" r="26"/><circle cx="80" cy="12" r="32"/><circle cx="110" cy="26" r="22"/></g></g>`;
   }
   return s;
@@ -491,7 +567,7 @@ function cloudsSvg(n = 4, y0 = 40, y1 = 260) {
 function sunSvg(x, y, r = 60) {
   let rays = '';
   for (let i = 0; i < 12; i++) { const a = i * 30; rays += `<rect x="${-6}" y="${-r - 34}" width="12" height="24" rx="6" transform="rotate(${a})"/>`; }
-  return `<g transform="translate(${x} ${y})"><g class="spin" fill="#ffd54a" opacity="0.85">${rays}</g>
+  return `<g transform="translate(${x} ${y})"><g fill="#ffd54a" opacity="0.85">${rays}</g>
     <circle r="${r}" fill="#ffd23f"/><circle r="${r}" fill="url(#sunShine)"/>
     <circle cx="-18" cy="-6" r="6" fill="#5b3a1a"/><circle cx="18" cy="-6" r="6" fill="#5b3a1a"/>
     <path d="M-20 14 Q0 32 20 14" stroke="#5b3a1a" stroke-width="5" fill="none" stroke-linecap="round"/>
@@ -524,7 +600,7 @@ function scene(kind) {
     for (let i = 0; i < 6; i++) { const x = i * 300 + rand(-40, 40); body += `<g transform="translate(${x} ${H * 0.62})"><rect x="-10" y="-160" width="20" height="170" rx="10" fill="#8a5a3b"/><ellipse cx="-50" cy="-170" rx="70" ry="26" fill="#2f9e66" transform="rotate(-20 -50 -170)"/><ellipse cx="50" cy="-170" rx="70" ry="26" fill="#3cb878" transform="rotate(20 50 -170)"/><ellipse cx="0" cy="-190" rx="26" ry="60" fill="#2a8f60"/></g>`; }
   }
   if (kind === 'night') {
-    for (let i = 0; i < 70; i++) body += `<circle class="twinkle" style="animation-delay:-${rand(0, 4).toFixed(1)}s" cx="${rand(0, W)}" cy="${rand(0, H * 0.6)}" r="${rand(1, 3)}" fill="#fff"/>`;
+    for (let i = 0; i < 70; i++) body += `<circle opacity="${rand(0.4, 1).toFixed(2)}" cx="${rand(0, W)}" cy="${rand(0, H * 0.6)}" r="${rand(1, 3)}" fill="#fff"/>`;
     body += `<circle cx="1350" cy="160" r="60" fill="#fff6d6"/><circle cx="1375" cy="145" r="58" fill="${sky[0]}"/>`;
   }
   return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENE_DEFS}

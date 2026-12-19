@@ -115,28 +115,26 @@ function Bubbles(env) {
   env.on(env.root, 'pointerup', end); env.on(env.root, 'pointercancel', end);
   Say.say('Pop the bubbles, and count!', { delay: 200 });
 
+  const bg = makeLayer(S, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#9fdcff'); g.addColorStop(0.6, '#d8f1ff'); g.addColorStop(1, '#ffe3f1');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalAlpha = 0.12; c.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) { const x = (i / 5) * w; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 70, 0); c.lineTo(x + 220, h); c.lineTo(x + 120, h); c.fill(); }
+  });
   env.tick((dt, t) => {
     acc += dt;
     if (acc > Math.max(0.22, 0.6 - 0.05 * level) && bubbles.length < maxB()) { acc = 0; spawn(rand(50, S.w - 50), S.h + 90); }
-    const g = c.createLinearGradient(0, 0, 0, S.h);
-    g.addColorStop(0, '#9fdcff'); g.addColorStop(0.6, '#d8f1ff'); g.addColorStop(1, '#ffe3f1');
-    c.fillStyle = g; c.fillRect(0, 0, S.w, S.h);
-    c.save(); c.globalAlpha = 0.12; c.fillStyle = '#fff';
-    for (let i = 0; i < 5; i++) { const x = (i / 5) * S.w + Math.sin(t * 0.15 + i) * 40; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 70, 0); c.lineTo(x + 220, S.h); c.lineTo(x + 120, S.h); c.fill(); }
-    c.restore();
+    bg();
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
       b.grow = Math.min(1, b.grow + dt * 2.2);
       b.y -= b.vy * dt; b.x += Math.sin(t * 1.3 + b.ph) * 18 * dt;
       if (b.y < -b.r - 20) { bubbles.splice(i, 1); continue; }
       const r = b.r * (reduced() ? 1 : (0.3 + 0.7 * b.grow));
-      const rg = c.createRadialGradient(b.x - r * 0.35, b.y - r * 0.4, r * 0.1, b.x, b.y, r);
-      if (b.gold) { rg.addColorStop(0, 'rgba(255,255,235,0.95)'); rg.addColorStop(0.6, 'rgba(255,214,80,0.55)'); rg.addColorStop(1, 'rgba(245,167,0,0.8)'); }
-      else { rg.addColorStop(0, 'rgba(255,255,255,0.85)'); rg.addColorStop(0.55, `hsla(${b.hue},90%,85%,0.22)`); rg.addColorStop(1, `hsla(${(b.hue + 60) % 360},90%,70%,0.55)`); }
-      c.fillStyle = rg; c.beginPath(); c.arc(b.x, b.y, r, 0, 6.283); c.fill();
-      c.lineWidth = 3; c.strokeStyle = b.gold ? 'rgba(245,167,0,0.9)' : `hsla(${b.hue},80%,70%,0.6)`; c.stroke();
+      const spr = bubbleSprite(b.hue, b.gold), k = r / 64;
+      c.drawImage(spr, b.x - 72 * k, b.y - 72 * k, 144 * k, 144 * k);
       if (b.face) { c.globalAlpha = 0.95; drawSprite(c, b.face, r * 0.95, b.x, b.y + r * 0.05); c.globalAlpha = 1; }
-      c.fillStyle = 'rgba(255,255,255,0.9)'; c.beginPath(); c.ellipse(b.x - r * 0.4, b.y - r * 0.45, r * 0.18, r * 0.1, -0.6, 0, 6.283); c.fill();
     }
     for (let i = bits.length - 1; i >= 0; i--) {
       const p = bits[i]; p.life -= dt;
@@ -336,6 +334,7 @@ const KEY_THEMES = [
   ['#03045e', '#0077b6', '#00b4d8', '#48cae4', '#90e0ef', '#0096c7', '#023e8a', '#ade8f4'],
   ['#ff006e', '#fb5607', '#ffbe0b', '#8338ec', '#3a86ff', '#06d6a0', '#ef476f', '#ffd166'],
 ];
+const KEY_POPS = ['🐶', '🐱', '🦆', '🐸', '🚗', '🍎', '🐠', '🦋', '🐰', '🚂', '🍓', '🐥', '🌈', '🐵', '⚽', '🌸', '🐢', '🎈', '🦁', '🍌', '🐷', '🚀', '🐮', '🐳'];
 const KEY_BG = ['#2c2541', '#3a2f5c', '#06213a', '#1b1030'];
 function Keys(env) {
   env.root.className = 'screen game keys';
@@ -367,7 +366,7 @@ function Keys(env) {
           env.later(() => celebrate(env, { then: () => { hud.levelUp(); hud.reset(5); theme = (theme + 1) % KEY_THEMES.length; paint(); moveStar(); } }), 300);
         } else { Say.say(pick(['Star!', 'Yay!', 'Sparkle!']), { polite: true }); moveStar(); }
       } else {
-        burst(env.root, p.x, p.y, ['✨', '⭐', '💖', '🎈'], 2, 100);
+        burst(env.root, p.x, p.y, [KEY_POPS[key.i % KEY_POPS.length]], 1, 150); burst(env.root, p.x, p.y, ['✨', '⭐'], 2, 90);
         const cn = theme === 0 ? colorNameOf(KEY_THEMES[0][key.ci]) : null;
         if (cn) Say.say(cn + '!', { polite: true, rate: 1 });
       }
@@ -459,10 +458,12 @@ function Xylophone(env) {
   };
   const tap = (bar) => {
     if (autoplay) { bar.hit(); return; }
-    if (bar === target()) {
-      bar.hit(true); hud.add(colors[bar.i]); step++;
+    { // magic mode: whatever bar she taps, the song's next note plays (on its own bar)
+      const tb = target();
+      if (bar !== tb) { bar.m.s.cfg(1, 0.12); bar.m.s.t = 0.96; bar.m.kick(); setTimeout(() => bar.m.release(), 120); }
+      tb.hit(true); hud.add(colors[tb.i]); step++;
       if (step >= SONGS[song].notes.length) finale(); else showTarget();
-    } else bar.hit();
+    }
   };
   const placeRails = () => {
     const r = row.getBoundingClientRect(), rr = env.root.getBoundingClientRect();

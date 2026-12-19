@@ -1,5 +1,5 @@
 /* Precache everything so the app runs with no network at all. Bump VERSION on any change. */
-const VERSION = 'zoey-v7';
+const VERSION = 'zoey-v8';
 const ASSETS = [
   './', './index.html', './style.css', './core.js', './games1.js', './games2.js', './games3.js', './app.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './voice/index.json',
@@ -23,7 +23,9 @@ self.addEventListener('install', (e) => {
       await c.put(u, r);
     }
     const voice = await (await c.match('./voice/index.json')).json();
-    const urls = voice.map((k) => './voice/' + k + '.m4a');
+    let sfx = [];
+    try { const r = await fetchRetry('./sfx/index.json'); if (r) { await c.put('./sfx/index.json', r.clone()); sfx = await r.json(); } } catch (err) {}
+    const urls = voice.map((k) => './voice/' + k + '.m4a').concat(sfx.map((k) => './sfx/' + k + '.m4a'));
     for (let i = 0; i < urls.length; i += 12) {
       await Promise.all(urls.slice(i, i + 12).map(async (u) => { const r = await fetchRetry(u); if (r) await c.put(u, r); }));
     }
