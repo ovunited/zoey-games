@@ -260,43 +260,49 @@ function speak(name) {
   (Voice[name] || Voice.bunny)();
 }
 
-/* ═══════════════════ Speech: the iPad's own on-device voice (works offline) ═══════════════════ */
+/* ═══════════════════ Voice: pre-recorded clips (Piper "lessac" voice), bundled and offline ═══════════════════ */
 const Say = {
-  ok: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
-  voice: null, primed: false, last: 0,
-  pickVoice() {
-    try {
-      const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-      const prefs = ['Samantha', 'Karen', 'Moira', 'Tessa', 'Serena', 'Kate', 'Martha', 'Catherine', 'Daniel'];
-      for (const p of prefs) { const v = vs.find((x) => x.name.includes(p)); if (v) return (this.voice = v); }
-      this.voice = vs.find((v) => v.localService) || vs[0] || null;
-    } catch (e) {}
+  buf: {}, loading: null, cur: [], last: 0, until: 0, g: null, missing: new Set(),
+  key(t) { return String(t).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().replace(/\s+/g, '-'); },
+  load() {
+    if (this.loading || !A.ctx) return this.loading;
+    const decode = (ab) => new Promise((res) => { try { A.ctx.decodeAudioData(ab, res, () => res(null)); } catch (e) { res(null); } });
+    this.loading = fetch('voice/index.json').then((r) => r.json()).then((keys) => Promise.all(keys.map((k) =>
+      fetch('voice/' + k + '.m4a').then((r) => r.arrayBuffer()).then(decode).then((b) => { if (b) this.buf[k] = b; }).catch(() => {}))))
+      .catch(() => {});
+    return this.loading;
   },
-  prime() { // iOS only lets speech start inside a touch; prime once with a silent utterance.
-    if (!this.ok || this.primed) return;
-    this.primed = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
-  },
-  say(text, { interrupt = true, rate = 0.92, pitch = 1.15, delay = 0, polite = false } = {}) {
-    if (!this.ok) return;
-    const now = performance.now();
-    if (polite && (now - this.last < 900 || speechSynthesis.speaking)) return; // never chatter over itself
-    this.last = now;
+  prime() { if (A.ctx) this.load(); },
+  out() { if (!this.g) { this.g = A.ctx.createGain(); this.g.gain.value = 1.6; this.g.connect(A.out); } return this.g; },
+  say(text, { interrupt = true, delay = 0, polite = false } = {}) {
+    if (!A.ctx) return;
+    const parts = (Array.isArray(text) ? text : [text]).map((t) => this.key(t));
+    const asked = performance.now();
+    if (polite && (asked < this.until || asked - this.last < 900)) return;
+    this.last = asked;
     const go = () => {
-      try {
-        if (interrupt) speechSynthesis.cancel();
-        if (!this.voice) this.pickVoice();
-        const u = new SpeechSynthesisUtterance(text);
-        if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; } else u.lang = 'en-US';
-        u.rate = rate; u.pitch = pitch; u.volume = 1;
-        speechSynthesis.speak(u);
-      } catch (e) {}
+      if (parts.some((k) => !this.buf[k]) && this.loading && performance.now() - asked < 1500) { // first words may still be decoding
+        this.loading.then(() => { if (performance.now() - asked < 1800) go2(); });
+        return;
+      }
+      go2();
+    };
+    const go2 = () => {
+      if (interrupt) this.stop();
+      let t = A.ctx.currentTime + 0.02;
+      for (const k of parts) {
+        const b = this.buf[k];
+        if (!b) { this.missing.add(k); continue; }
+        const src = A.ctx.createBufferSource(); src.buffer = b; src.connect(this.out()); src.start(t);
+        this.cur.push(src); src.onended = () => { this.cur = this.cur.filter((x) => x !== src); };
+        t += Math.max(0.1, b.duration - 0.08);
+      }
+      this.until = performance.now() + (t - A.ctx.currentTime) * 1000;
     };
     if (delay) setTimeout(go, delay); else go();
   },
-  stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) {} },
+  stop() { for (const s of this.cur) { try { s.stop(); } catch (e) {} } this.cur = []; this.until = 0; },
 };
-if (Say.ok) { try { speechSynthesis.onvoiceschanged = () => Say.pickVoice(); } catch (e) {} }
 const PRAISE = ['Yay!', 'Well done, Zoey!', 'Hooray!', 'Great job!', 'Amazing!', 'You did it!', 'Super star!'];
 
 /* ═══════════════════ Game environment helpers ═══════════════════ */

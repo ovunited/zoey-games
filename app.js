@@ -4,6 +4,8 @@
 const GAMES = [
   { make: Animals, icon: '🐮', c: '#ffcf8a' },
   { make: Bubbles, icon: '🫧', c: '#9fdcff' },
+  { make: Letters, icon: '🔤', c: '#ffd36e' },
+  { make: Numbers, icon: '🔢', c: '#8fd3ff' },
   { make: Paint, icon: '🎨', c: '#ffb3d1' },
   { make: Peekaboo, icon: '🙈', c: '#ffe680' },
   { make: Feed, icon: '🥕', c: '#b8ec8f' },
@@ -66,6 +68,30 @@ function goHome() {
   if (pendingReload) setTimeout(() => location.reload(), 700);
 }
 
+/* Full screen: from the home-screen icon the app is already full screen. In a Safari tab, ask for
+   full screen on the first tap (iPad Safari allows it inside a touch). */
+const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function goFullscreen() {
+  if (STANDALONE || document.fullscreenElement || document.webkitFullscreenElement) return;
+  const de = document.documentElement;
+  try { const f = de.requestFullscreen || de.webkitRequestFullscreen; if (f) { const r = f.call(de); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
+}
+// Browsers grant full screen on a finger *lift* (touchend / pointerup), not on touch-down.
+window.addEventListener('pointerup', goFullscreen, true);
+window.addEventListener('touchend', goFullscreen, true);
+
+/* Parent card on the tiles screen (small print for grown-ups; Zoey can't read it). */
+(() => {
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('zoey-tip-v1') === '1'; } catch (e) {}
+  if (dismissed && STANDALONE) return;
+  const card = el('div', 'parent-tip', home); home.classList.add('has-tip');
+  card.innerHTML = (STANDALONE ? '' : '<p><b>Full screen:</b> Share <span class="ic">⬆︎</span> → <b>Add to Home Screen</b>, then open Zoey from the icon.</p>')
+    + '<p><b>Lock her in:</b> triple-click the top button → <b>Start</b> (Guided Access). To exit a game: hold the corner house.</p>';
+  const x = el('div', 'tip-x', card, '✕');
+  x.addEventListener('pointerdown', (e) => { e.stopPropagation(); card.remove(); home.classList.remove('has-tip'); try { localStorage.setItem('zoey-tip-v1', '1'); } catch (err) {} });
+})();
+
 GAMES.forEach((g, i) => {
   const t = el('div', 'tile', tilesEl);
   t.style.setProperty('--c', g.c);
@@ -76,6 +102,7 @@ GAMES.forEach((g, i) => {
     if (env && T.t === 1) return;
     m.press(0.92); setTimeout(() => m.release(), 120);
     Snd.blip(660, 0.12);
+    goFullscreen();
     openGame(g, t);
   });
 });

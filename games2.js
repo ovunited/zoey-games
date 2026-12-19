@@ -665,7 +665,7 @@ function Balloons(env) {
       if (!target || b.col === target) {
         hud.add(COLORS[b.col]);
         bigNumber(env, hud.count, b.x, b.y, COLORS[b.col]);
-        Say.say(target ? `${name}! ${NUM_WORDS[hud.count]}!` : name + '!', { rate: 1 });
+        Say.say(target ? [name + '!', NUM_WORDS[hud.count] + '!'] : name + '!');
         if (hud.full) {
           busy = true;
           env.later(() => celebrate(env, { then: () => { level = hud.levelUp(); hud.reset(8); busy = false; setTarget(); } }), 400);

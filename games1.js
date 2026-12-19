@@ -301,7 +301,7 @@ function Peekaboo(env) {
       st.cm.x.t = mv.x * w; st.cm.y.t = mv.y * h; st.cm.r.t = mv.r; st.cm.kick();
       st.am.s.cfg(0.5, 0.42); st.am.o.cfg(1, 0.2); st.am.y.cfg(0.6, 0.4);
       st.am.s.t = 1; st.am.o.t = 1; st.am.y.t = 0; st.am.kick();
-      Say.say('Peekaboo! ' + st.hider[2] + '!', { rate: 0.95, pitch: 1.25 });
+      Say.say(['Peekaboo!', st.hider[2] + '!']);
       setTimeout(() => speak(st.hider[1]), 1300);
       const p = centerOf(st.slot, env); burst(env.root, p.x, p.y, ['✨', '💖', '⭐'], 6);
       st.an.classList.add('happy');
