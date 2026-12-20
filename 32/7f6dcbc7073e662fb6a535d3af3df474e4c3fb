@@ -1,0 +1,33 @@
+app.js
+  s_e13647b2d1ead2::t_bf039d7a735abe 64
+deep1.js
+  s_e13647b2d1ead2::t_63982804981267 29,78
+deep3.js
+  s_e13647b2d1ead2::t_e1dca787c41ab9 1-649
+index.html
+  s_e13647b2d1ead2::t_6b35aacdd9b62a 34
+style.css
+  s_e13647b2d1ead2::t_a2a1c245a7f926 230,233,257,547-550
+sw.js
+  s_e13647b2d1ead2::t_a7c224357477a0 2,4
+voice/index.json
+  s_e13647b2d1ead2::t_50146d2db9303f 1
+world.js
+  s_e13647b2d1ead2::t_8e18dd2f15da22 119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "327f6dcbc7073e662fb6a535d3af3df474e4c3fb",
+  "prompts": {},
+  "sessions": {
+    "s_e13647b2d1ead2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa2c32b6-1859-4b05-b185-5fd28169cc74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ovunited <ovunited@users.noreply.github.com>"
+    }
+  }
+}
