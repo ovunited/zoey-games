@@ -227,10 +227,10 @@ canvas.fill { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 .kgrid {
   position: absolute; inset: 0;
   padding: 5.6rem max(0.9rem, env(safe-area-inset-right)) max(0.9rem, env(safe-area-inset-bottom)) max(0.9rem, env(safe-area-inset-left));
-  display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(var(--kc, 6), 1fr); grid-template-rows: repeat(var(--kr, 4), 1fr);
   gap: clamp(0.5rem, 1.6vmin, 1rem);
 }
-@media (orientation: portrait) { .kgrid { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(6, 1fr); } }
+@media (orientation: portrait) { .kgrid { grid-template-columns: repeat(var(--kr, 4), 1fr); grid-template-rows: repeat(var(--kc, 6), 1fr); } }
 .key {
   position: relative;
   border-radius: clamp(1rem, 3vmin, 1.6rem);
@@ -254,7 +254,7 @@ canvas.fill { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 /* ── Xylophone ──────────────────────────────────────── */
 .xrow {
   position: absolute; inset: 0; z-index: 3;
-  padding: 9rem max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  padding: 10.5rem max(1.5rem, env(safe-area-inset-right)) calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.5rem) calc(max(1rem, env(safe-area-inset-left)) + 5.5rem);
   display: flex; align-items: center; gap: clamp(0.4rem, 1.4vmin, 0.9rem);
 }
 .xrails { position: absolute; z-index: 2; left: 4%; right: 4%; height: 0.9rem; border-radius: 0.5rem; background: #b9875a; opacity: 0.85; }
@@ -544,3 +544,7 @@ canvas.cover { z-index: 3; pointer-events: none; }
 }
 .fs-btn svg { width: 1.5rem; height: 1.5rem; pointer-events: none; }
 .fs-btn span { pointer-events: none; }
+
+.key .kemo { font-family: var(--emoji); font-size: min(13vmin, 7rem); line-height: 1; pointer-events: none; }
+.chapter.keys { background: #2c2541; }
+.chapter.paint { background: #fffaf0; }

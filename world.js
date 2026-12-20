@@ -116,6 +116,7 @@ function playChapters(env, chapters, opts = {}) {
     env.later(() => {
       buddy.dance();
       celebrate(env, {
+        line: pick(['All done, Zoey!', 'All done! Great job, Zoey!', 'All done!']),
         then: () => Stickers.award(env, () => {
           hud.levelUp(); ci++; if (ci % chapters.length === 0) loop++;
           begin();

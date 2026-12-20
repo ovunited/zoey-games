@@ -61,7 +61,7 @@ function openGame(g, tile) {
 }
 function goHome() {
   exitBtn.classList.remove('on');
-  Say.stop(); Snd.bye();
+  Say.stop(); Snd.bye(); Say.say('All done!', { delay: 150 });
   animateT(0); refreshAlbum();
   if (pendingReload) setTimeout(() => location.reload(), 700);
 }

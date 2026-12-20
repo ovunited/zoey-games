@@ -26,7 +26,7 @@ function bubbleField(sub, o = {}) {
     if (F.bubbles.length >= F.max + 6) return null;
     const k = Object.assign({}, o.kinds ? o.kinds() : {}, extra);
     const b = { x, y, r: k.r || rand(48, 84), hue: k.hue ?? rand(0, 360), strong: !!k.strong, face: k.face || null, gold: !!k.gold, data: k.data,
-      ph: rand(0, 6.28), vy: (k.vy ?? rand(40, 75)) * F.speed, grow: k.grow ?? 1, holding: null };
+      ph: rand(0, 6.28), vy: (k.vy ?? rand(40, 75)) * F.speed, grow: k.grow ?? 1, holding: null, label: k.label || null, labelCol: k.labelCol };
     F.bubbles.push(b); return b;
   };
   for (let i = 0; i < (o.initial ?? 8); i++) F.spawn(rand(60, S.w - 60), rand(S.h * 0.3, S.h + 60));
@@ -75,6 +75,7 @@ function bubbleField(sub, o = {}) {
       const r = b.r * (reduced() ? 1 : (0.3 + 0.7 * b.grow)), spr = bubbleSprite(b.hue, b.gold, b.strong), k = r / 64;
       c.drawImage(spr, b.x - 72 * k, b.y - 72 * k, 144 * k, 144 * k);
       if (b.face) { c.globalAlpha = 0.95; drawSprite(c, b.face, r * 0.95, b.x, b.y + r * 0.05); c.globalAlpha = 1; }
+      if (b.label) { c.font = `900 ${Math.round(r * 1.05)}px ui-rounded, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = r * 0.14; c.strokeStyle = '#fff'; c.fillStyle = b.labelCol || '#ff4d5e'; c.strokeText(b.label, b.x, b.y + r * 0.06); c.fillText(b.label, b.x, b.y + r * 0.06); }
     }
     for (let i = F.bits.length - 1; i >= 0; i--) {
       const p = F.bits[i]; p.life -= dt;
